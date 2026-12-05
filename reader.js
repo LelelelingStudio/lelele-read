@@ -56,7 +56,7 @@ const Reader = (function () {
 
     async function fetchJson(url, timeout) {
         const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), timeout || 8000);
+        const timer = setTimeout(() => ctrl.abort(), timeout || 20000);
         try {
             const res = await fetch(url, { signal: ctrl.signal });
             if (!res.ok) throw new Error('HTTP ' + res.status);

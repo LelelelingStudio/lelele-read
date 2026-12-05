@@ -1,0 +1,2 @@
+# 关闭 GitHub Pages 的 Jekyll 构建：本站是纯静态站点，
+# 避免 Jekyll 处理 12 万级文件/大 JSON 时构建失败或忽略以 _ 开头的文件。

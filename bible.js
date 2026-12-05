@@ -97,7 +97,7 @@
     function fetchJson(url, ms) {
         return new Promise(function (resolve, reject) {
             var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-            var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, ms || 9000);
+            var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, ms || 20000);
             var opts = ctrl ? { signal: ctrl.signal } : {};
             fetch(url, opts).then(function (res) {
                 if (!res.ok) throw new Error('HTTP ' + res.status);
