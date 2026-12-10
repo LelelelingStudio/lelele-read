@@ -52,14 +52,19 @@ datas-old/              只读归档：迁移前的旧数据，不发布
 
 ---
 
-## 本地运行
+## 预览与上线
 
-纯静态，直接起一个本地服务器即可（避免 `file://` 的 fetch 限制）：
+**不要起本地服务器**（`python3 -m http.server` 这类会占端口、让风扇狂转）。改完直接发到 Surge 预览，静态站的 `fetch` 和 Service Worker 都正常：
 
 ```bash
-python3 -m http.server 8000
-# 打开 http://localhost:8000
+cd ~/Documents/github/lelele-read
+surge . lelele-read-preview.surge.sh
+# 首次会让你登录或注册 Surge 账号，之后同一个域名会记住
 ```
+
+确认预览没问题，再 `git push` —— GitHub Pages 自动上线到 `read.leleleling.site`。
+
+> Surge 会把当前目录整个上传，`datas-old/` 与 `eng-web_readaloud/` 这两个本地归档（约 14M）也会被带上，上传慢一点属正常；别为了快把它们删了。
 
 ## 访问地址
 
