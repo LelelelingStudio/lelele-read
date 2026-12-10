@@ -24,7 +24,7 @@
 - 数据：`data/books.json` + 各书 `config.json` / `chapters/*.json`；旧 JS 数据已全部迁移为 JSON
 - EPUB：根目录自托管 `jszip.min.js`（静态 UMD），`epub-bridge.js` 负责双向转换
 - 作者总表：跨域只读 `https://authors.surge.sh/lelelereadauthor.json`（带超时降级）
-- 后端（并行、独立）：见 [`docs/handoff/backend-supabase.md`](docs/handoff/backend-supabase.md)
+- 后端（并行、独立）：Supabase 独立项目 `lelele-read`（4 张 RLS 表 + 读者/作者双身份；搭建指南属内部文档，不入公开仓库）
 - 部署：GitHub Pages + Cloudflare
 
 ---
@@ -46,8 +46,7 @@ activity.json/css/js    活动主题与下雪特效
 epub-bridge.css/js      EPUB ↔ JSON 双向转换
 user-api.js / user-auth.js  独立账号与数据出入口（先本地模拟）
 data/                   全部书籍 JSON + 共创书库
-docs/api/               数据契约、EPUB 对齐说明
-docs/handoff/           独立后端搭建指南（可直接复制给协助者）
+docs/api/               数据契约（字段唯一依据）
 datas-old/              只读归档：迁移前的旧数据，不发布
 ```
 
