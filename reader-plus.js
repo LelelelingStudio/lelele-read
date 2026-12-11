@@ -102,15 +102,28 @@
         var info = ensureProgressInfo(); if (!info) return;
         var ch = st.bookData.chapters[st.chapter] || {};
         var words = (ch.content || []).reduce(function (n, p) { return n + wordCount(p); }, 0);
-        var restWords = 0;
-        for (var i = st.chapter + 1; i < st.bookData.chapters.length; i++) {
-            restWords += (st.bookData.chapters[i].content || []).reduce(function (n, p) { return n + wordCount(p); }, 0);
+
+        // 章节是按需加载的：没读过的章节 content 还是 null，不能直接当 0 字。
+        // 已加载的按真实字数累加，没加载的用「已加载章节的平均字数」估。
+        var all = st.bookData.chapters, loadedSum = 0, loadedN = 0, restWords = 0, pending = 0;
+        for (var i = 0; i < all.length; i++) {
+            var c = all[i];
+            if (Array.isArray(c.content)) {
+                var w = c.content.reduce(function (n, p) { return n + wordCount(p); }, 0);
+                loadedSum += w; loadedN++;
+                if (i > st.chapter) restWords += w;
+            } else if (i > st.chapter) {
+                pending++;
+            }
         }
+        var avg = loadedN ? loadedSum / loadedN : words;
+        restWords += avg * pending;
+
         var mins = Math.max(1, Math.round(words / 300));
         var restMins = Math.round(restWords / 300);
-        var restText = restMins >= 60 ? (restMins / 60).toFixed(1) + ' h' : restMins + ' min';
+        var restText = restMins >= 120 ? (restMins / 60).toFixed(0) + ' h' : restMins + ' min';
         info.textContent = t('第 ', 'Ch. ') + chap + ' / ' + total + ' · ' + pct + '% · ' +
-            t('本章约 ', '~') + mins + ' min · ' + t('全书剩余 ', 'left ') + (restWords ? restText : '—');
+            t('本章约 ', '~') + mins + ' min · ' + t('全书剩余约 ', 'left ~') + (restWords ? restText : '—');
     }
 
     /* ---------------- 2 书内全文搜索 ---------------- */
