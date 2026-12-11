@@ -229,6 +229,8 @@ const Reader = (function () {
                 const isBm = notes.bookmarks.some(b => b.chap === currentChapterIndex && b.para === idx);
                 const ann = notes.annotations.find(a => a.chap === currentChapterIndex && a.para === idx);
                 let paraClass = 'reader-para';
+                // 段首「〔…〕」是校勘批语（如脂砚斋评），排版上退一级当小字注
+                if (/^〔[^〕]{1,40}批[：:]/.test(text)) paraClass += ' is-comment';
                 if (isHl) paraClass += ' is-highlighted hl-' + (hl.color || 'yellow') + ' hs-' + (hl.style || 'marker');
                 if (isBm) paraClass += ' is-bookmarked';
 

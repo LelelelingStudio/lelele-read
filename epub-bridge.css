@@ -119,11 +119,12 @@ html.dark-mode {
 }
 
 @media (max-width: 768px) {
-    .reader-topbar { padding: 6px 12px; gap: 8px; flex-wrap: wrap; min-height: 0; }
+    /* 顶栏只占一行：品牌 + 可省略的书名 + 横向滑动的按钮条，不再折成两行吃掉一屏 */
+    .reader-topbar { padding: 6px 12px; gap: 8px; flex-wrap: nowrap; min-height: 0; }
     .reader-topbar .brand span { display: none; }
-    .reader-topbar .book-name { order: 2; flex: 1; flex-basis: auto; font-size: .8rem; }
+    .reader-topbar .book-name { order: 2; flex: 1 1 0; min-width: 0; font-size: .8rem; }
     .reader-topbar .top-actions {
-        order: 3; flex: 0 0 100%; flex-wrap: nowrap; flex-basis: 100%;
+        order: 3; flex: 0 1 auto; min-width: 0; max-width: 62%; flex-wrap: nowrap;
         overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
         -webkit-overflow-scrolling: touch;
     }

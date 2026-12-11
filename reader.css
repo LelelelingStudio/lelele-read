@@ -223,6 +223,19 @@ body[data-color-theme="plum"] { --read-accent: #7e22ce; --read-accent-hover: #6b
 .reader-para.is-highlighted { background-color: var(--read-highlight); border-radius: 4px; padding: 2px 4px; margin-left: -4px;}
 html.dark-mode .reader-para.is-highlighted { color: #000; }
 .reader-para.is-bookmarked { border-left: 3px solid var(--read-accent); padding-left: 8px; }
+
+/* 校勘批语（脂评本等）：退一级的小字注，不抢正文 */
+.reader-para.is-comment {
+    margin-bottom: 10px;
+    margin-left: 6px;
+    padding-left: 12px;
+    border-left: 2px solid var(--read-border);
+}
+.reader-para.is-comment .reader-para-text {
+    font-size: 0.86rem;
+    line-height: 1.75;
+    color: var(--read-text-secondary);
+}
 .reader-para-note {
     margin-top: 6px;
     margin-left: 42px;
