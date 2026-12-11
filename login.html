@@ -139,6 +139,10 @@
             btn.addEventListener('click', () => setMode(btn.dataset.mode));
         });
 
+        // 首屏就按真实模式渲染标题/说明，别再让静态 HTML 的"欢迎回来"和注册按钮打架；
+        // 也支持从别处带 ?mode=signup 直接落到注册态。
+        setMode(new URLSearchParams(location.search).get('mode') === 'signup' ? 'signup' : 'signin');
+
         $('useOtpLink').addEventListener('click', e => {
             e.preventDefault();
             otpType = 'email';

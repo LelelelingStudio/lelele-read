@@ -1,12 +1,12 @@
 /* =========================================================
    lelele-read Service Worker
-   v12 (修复：慢网下经文 / 书籍数据"加载失败")
+   v13 (加《红楼梦》；预缓存去重、去掉 6MB 冬季装饰图，首装更快)
    静态资源：stale-while-revalidate（命中即秒开，后台更新）
    页面导航：network-first（保证每次部署后拿到新 HTML，断网回退缓存）
    数据 JSON：network-first + 12s 超时 → 缓存 → 无超时重试 → 才报错
    外部域一律直通（作者总表、统计、Supabase、音频子域等）
    ========================================================= */
-const CACHE_NAME = 'lelele-read-v12';
+const CACHE_NAME = 'lelele-read-v13';
 
 // v11 的 1.5s 超时会在国内访问 GitHub Pages 时直接掐断大 JSON（经文 160KB+、
 // 书籍 config 200KB+），而缓存里又没有副本，最终返回 Response.error()，
@@ -25,17 +25,14 @@ const PRECACHE_ASSETS = [
     '/rank-plus.js', '/shelf-plus.js', '/home-nav.css', '/home-nav.js',
     '/notice.css', '/notice.js', '/winter.css', '/winter.js',
     '/bible.html', '/bible.css', '/bible.js', '/bible-tools.js',
-    '/bible.css?v=11', '/bible.js?v=11', '/bible-tools.js?v=11',
-    '/data/bible/books.json', '/data/bible/web-books.json',
-    '/data/bible/audio-index.json', '/data/bible/audio-index.json?v=11',
+    '/data/bible/books.json', '/data/bible/web-books.json', '/data/bible/audio-index.json',
     '/activity.css', '/activity.js', '/activity.json',
     '/announcements.json', '/changelog.json',
     '/manifest-zh.json', '/manifest-en.json',
     '/leleleread.svg', '/favicon.ico', '/icon-192.png', '/icon-512.png',
-    '/winter-bg-read.png', '/winter-snowman-read.png', '/winter-tree-read.png',
-    '/winter-banner-read.png', '/winter-logo-read.png',
     '/data/books.json', '/data/community/books.json',
-    '/data/bible/config.json', '/data/shijing/config.json', '/data/tree_zhou/config.json'
+    '/data/bible/config.json', '/data/shijing/config.json', '/data/tree_zhou/config.json',
+    '/data/hongloumeng/config.json'
 ];
 
 const DATA_PATH_RE = /(?:\/|^)(books\.json|config\.json|activity\.json|announcements\.json|changelog\.json|manifest-(?:zh|en)\.json|web-books\.json|audio-index\.json|chapters\/[^/]+\.json|web\/[^/]+\.json)$/;

@@ -45,6 +45,20 @@
     "sort": 3
   },
   {
+    "id": "hongloumeng",
+    "title_zh": "红楼梦",
+    "title_en": "Dream of the Red Chamber",
+    "author": "曹雪芹",
+    "cat": "classic",
+    "icon": "🏮",
+    "desc_zh": "脂评本八十回（带脂砚斋批语）与程高本一百二十回，两版可切换",
+    "desc_en": "Two editions in one book: the 80-chapter Zhiping text with Rouge Inkstone commentary, and the complete 120-chapter Cheng-Gao text",
+    "format": "json",
+    "configUrl": "/data/hongloumeng/config.json",
+    "downloadable": true,
+    "sort": 4
+  },
+  {
     "id": "community",
     "title_zh": "共创书库",
     "title_en": "Community Library",
