@@ -49,7 +49,7 @@
     function toast(msg) { if (win.showToast) win.showToast(msg); }
 
     var S = {
-        books: [], order: 1, chapter: 1, verse: 1, only: null,
+        books: [], order: 1, chapter: 1, verse: 1, only: null, onlyQuery: null,
         data: null, cache: {}, keyword: '',
         font: 17, palette: 'paper', view: 'books', loading: false,
         version: 'cn', cacheV: {}, translationMeta: null
@@ -164,7 +164,11 @@
         }
         renderVersionSwitch();
         if (!changed) { applyLang(); return; }
+        // 首屏还没起来时只记下译本，交给 boot 一次性渲染，避免和深链渲染抢
+        if (!booted) { applyLang(); return; }
         loadMeta().then(function () {
+            // 仅显示模式下切译本：同一组经节换译本重画，不能退回整章
+            if (S.onlyQuery && S.onlyQuery.length) return openOnly(S.onlyQuery, 'read');
             return openBook(S.order, S.chapter, S.verse, isMobile() ? 'chapters' : 'read');
         }).catch(showError);
     }
@@ -663,6 +667,7 @@
             });
             if (!sections.length) throw new Error('passage not found');
             S.only = sections;
+            S.onlyQuery = list;
             var firstUnit = sections[0].units[0];
             S.order = firstUnit.order;
             S.chapter = firstUnit.chapter;
@@ -808,6 +813,7 @@
         var meta = bookByOrder(order);
         if (!meta) return Promise.resolve();
         S.only = null;
+        S.onlyQuery = null;
         S.order = order;
         S.chapter = Math.max(1, Math.min(chapter || 1, meta.chapterCount));
         S.verse = Math.max(1, verse || 1);
