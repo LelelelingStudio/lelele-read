@@ -478,6 +478,15 @@
         var s = String(part || '').trim();
         if (!s) return null;
         s = s.replace(/[：]/g, ':').replace(/[－–—~～至]/g, '-').replace(/章/g, ':').replace(/[节節]/g, '');
+        // 整章范围：Matthew 1-28 / 诗篇 23-24
+        var mch = s.match(/^(.+?)\s*(\d+)\s*-\s*(\d+)$/);
+        if (mch && resolveBookOrder(mch[1])) {
+            var cord = resolveBookOrder(mch[1]);
+            var cc1 = parseInt(mch[2], 10), cc2 = parseInt(mch[3], 10);
+            var cout = { order: cord, c1: cc1, a1: 1, c2: cc2, a2: null, chapterOnly: true };
+            cout.parts = [{ order: cord, c1: cc1, a1: 1, c2: cc2, a2: null, chapterOnly: true }];
+            return cout;
+        }
         var m = s.match(/^(.+?)\s*(\d+)(?:\s*:\s*(.*))?$/);
         if (!m) return null;
         var order = resolveBookOrder(m[1]);
@@ -489,6 +498,13 @@
         if (!rest) { out.a2 = null; out.parts[0].a2 = null; return out; }
         var first = rest.split(/[,，]/)[0].trim();
         var r;
+        // 整卷章范围：Matthew 1-28 = 第 1 章到第 28 章全章
+        if ((r = first.match(/^-(\d+)$/))) {
+            out.c2 = parseInt(r[1], 10);
+            out.a1 = 1; out.a2 = null; out.chapterOnly = true;
+            out.parts[0].c2 = out.c2;
+            return out;
+        }
         if ((r = first.match(/^(\d+)-(\d+)\s*:\s*(\d+)$/))) {
             out.a1 = parseInt(r[1], 10); out.c2 = parseInt(r[2], 10); out.a2 = parseInt(r[3], 10);
         } else if ((r = first.match(/^(\d+)-(\d+)$/))) {
@@ -538,11 +554,17 @@
         var out = [];
         var lastCh = null;
         (ref.parts || [ref]).forEach(function (p) {
-            if (p.c2 && p.c2 !== p.c1) {
+            if (p.chapterOnly) {
+                out.push(p.c1 + '-' + p.c2 + t(' 章', ' ch'));
+                lastCh = p.c2;
+            } else if (p.c2 && p.c2 !== p.c1) {
                 out.push(p.c1 + ':' + p.a1 + '-' + p.c2 + ':' + (p.a2 === null || p.a2 === undefined ? '' : p.a2));
                 lastCh = p.c2;
             } else if (p.c1 === lastCh) {
                 out.push(verseSpanText(p));
+            } else if (p.a2 === null || p.a2 === undefined) {
+                out.push(p.a1 > 1 ? p.c1 + ':' + p.a1 : String(p.c1));
+                lastCh = p.c1;
             } else {
                 out.push(p.c1 + ':' + verseSpanText(p));
                 lastCh = p.c1;
