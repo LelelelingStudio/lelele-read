@@ -6,7 +6,7 @@
    数据 JSON：network-first + 12s 超时 → 缓存 → 无超时重试 → 才报错
    外部域一律直通（作者总表、统计、Supabase、音频子域等）
    ========================================================= */
-const CACHE_NAME = 'lelele-read-v13';
+const CACHE_NAME = 'lelele-read-v14';
 
 // v11 的 1.5s 超时会在国内访问 GitHub Pages 时直接掐断大 JSON（经文 160KB+、
 // 书籍 config 200KB+），而缓存里又没有副本，最终返回 Response.error()，

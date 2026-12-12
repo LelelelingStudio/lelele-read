@@ -523,6 +523,61 @@ html.dark-mode .bb-body.bb-custom-bg .bb-read { background-color: transparent; }
 .bb-sheet-actions button { flex: 1 1 44%; min-height: 40px; border: 1px solid var(--bb-line); border-radius: 10px; background: var(--bb-bg); color: var(--bb-ink); font-family: inherit; font-size: .84rem; cursor: pointer; transition: all .16s; }
 .bb-sheet-actions button:hover { border-color: var(--bb-accent-2); color: var(--bb-accent); background: var(--bb-accent-soft); }
 
+/* ---------- 仅显示所选经节（?passage=…&only=1） ---------- */
+.bb-only-sec { margin: 0 0 30px; }
+.bb-only-sec:last-child { margin-bottom: 0; }
+.bb-only-title {
+    margin: 0 0 8px;
+    padding: 9px 12px;
+    font-family: var(--bb-serif);
+    font-size: .92rem;
+    font-weight: 600;
+    letter-spacing: .02em;
+    color: var(--bb-accent);
+    background: var(--bb-accent-soft);
+    border-radius: 10px;
+}
+.bb-verse.bb-only-row { padding-right: 12px; }
+.bb-continue {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%) translateX(6px);
+    opacity: 0;
+    pointer-events: none;
+    padding: 4px 10px;
+    border: 1px solid var(--bb-accent-2);
+    border-radius: 999px;
+    background: var(--bb-surface);
+    color: var(--bb-accent);
+    font: 600 12px var(--bb-sans);
+    line-height: 1.4;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: 0 2px 10px rgba(31, 42, 36, .12);
+    transition: opacity .15s, transform .15s;
+    z-index: 2;
+}
+.bb-verse.bb-only-row:hover .bb-continue,
+.bb-continue:focus-visible {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(-50%) translateX(0);
+}
+/* 触屏没有 hover：按钮直接排在经文下方 */
+@media (hover: none) {
+    .bb-continue {
+        position: static;
+        grid-column: 2;
+        justify-self: start;
+        margin: 4px 0 0;
+        opacity: 1;
+        pointer-events: auto;
+        transform: none;
+        box-shadow: none;
+    }
+}
+
 /* ---------- 手机三段式 ---------- */
 @media (max-width: 768px) {
     :root { --bb-top-h: 50px; --bb-foot-h: 40px; }

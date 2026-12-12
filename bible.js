@@ -49,7 +49,7 @@
     function toast(msg) { if (win.showToast) win.showToast(msg); }
 
     var S = {
-        books: [], order: 1, chapter: 1, verse: 1,
+        books: [], order: 1, chapter: 1, verse: 1, only: null,
         data: null, cache: {}, keyword: '',
         font: 17, palette: 'paper', view: 'books', loading: false,
         version: 'cn', cacheV: {}, translationMeta: null
@@ -368,6 +368,302 @@
         updateFoot();
     }
 
+    /* ---------------- 经文传参（BibleGateway 风格） ----------------
+       用法：bible.html?passage=创世记1:2-3;出埃及记3:5-7,9&only=1
+       · 多处用 ; 分隔，同一处内用 , 列节（3:5-7,9 里的 9 仍属第 3 章）
+       · 书卷可写中文全称或简称、英文全称或缩写、或卷序 1-66
+       · only=1 只显示所选经节；传了多处经文时自动进入该模式
+       · 不带 only 的单独一处：打开整章并滚动到起始节 */
+    var BOOK_ALIASES = [
+        [1, '创世记|创|genesis|gen'],
+        [2, '出埃及记|出|exodus|exod|exo'],
+        [3, '利未记|利|leviticus|lev'],
+        [4, '民数记|民|numbers|num'],
+        [5, '申命记|申|deuteronomy|deut|deu'],
+        [6, '约书亚记|书|joshua|josh|jos'],
+        [7, '士师记|士|judges|judg|jdg'],
+        [8, '路得记|得|ruth|rut'],
+        [9, '撒母耳记上|撒上|1samuel|1sam|1sa'],
+        [10, '撒母耳记下|撒下|2samuel|2sam|2sa'],
+        [11, '列王纪上|王上|1kings|1kgs|1ki'],
+        [12, '列王纪下|王下|2kings|2kgs|2ki'],
+        [13, '历代志上|代上|1chronicles|1chron|1ch'],
+        [14, '历代志下|代下|2chronicles|2chron|2ch'],
+        [15, '以斯拉记|拉|ezra|ezr'],
+        [16, '尼希米记|尼|nehemiah|neh'],
+        [17, '以斯帖记|斯|esther|esth|est'],
+        [18, '约伯记|伯|job'],
+        [19, '诗篇|诗|psalms|psalm|psa|ps'],
+        [20, '箴言|箴|proverbs|prov|pro'],
+        [21, '传道书|传|ecclesiastes|eccl|ecc'],
+        [22, '雅歌|歌|songofsongs|songofsolomon|songofsol|sng|ss'],
+        [23, '以赛亚书|赛|isaiah|isa'],
+        [24, '耶利米书|耶|jeremiah|jer'],
+        [25, '耶利米哀歌|哀|lamentations|lam'],
+        [26, '以西结书|结|ezekiel|ezek|ezk'],
+        [27, '但以理书|但|daniel|dan'],
+        [28, '何西阿书|何|hosea|hos'],
+        [29, '约珥书|珥|joel|joe'],
+        [30, '阿摩司书|摩|amos|amo'],
+        [31, '俄巴底亚书|俄|obadiah|obad|oba'],
+        [32, '约拿书|拿|jonah|jon'],
+        [33, '弥迦书|弥|micah|mic'],
+        [34, '那鸿书|鸿|nahum|nah'],
+        [35, '哈巴谷书|哈|habakkuk|hab'],
+        [36, '西番雅书|番|zephaniah|zeph|zep'],
+        [37, '哈该书|该|haggai|hag'],
+        [38, '撒迦利亚书|亚|zechariah|zech|zec'],
+        [39, '玛拉基书|玛|malachi|mal'],
+        [40, '马太福音|太|matthew|matt|mat'],
+        [41, '马可福音|可|mark|mk|mrk'],
+        [42, '路加福音|路|luke|luk'],
+        [43, '约翰福音|约|john|jn|jhn'],
+        [44, '使徒行传|徒|acts|act'],
+        [45, '罗马书|罗|romans|rom'],
+        [46, '哥林多前书|林前|1corinthians|1cor'],
+        [47, '哥林多后书|林后|2corinthians|2cor'],
+        [48, '加拉太书|加|galatians|gal'],
+        [49, '以弗所书|弗|ephesians|eph'],
+        [50, '腓立比书|腓|philippians|phil|php'],
+        [51, '歌罗西书|西|colossians|col'],
+        [52, '帖撒罗尼迦前书|帖前|1thessalonians|1thess|1th'],
+        [53, '帖撒罗尼迦后书|帖后|2thessalonians|2thess|2th'],
+        [54, '提摩太前书|提前|1timothy|1tim|1ti'],
+        [55, '提摩太后书|提后|2timothy|2tim|2ti'],
+        [56, '提多书|多|titus|tit'],
+        [57, '腓利门书|门|philemon|phlm|phm'],
+        [58, '希伯来书|来|hebrews|heb'],
+        [59, '雅各书|雅|james|jas'],
+        [60, '彼得前书|彼前|1peter|1pet|1pe'],
+        [61, '彼得后书|彼后|2peter|2pet|2pe'],
+        [62, '约翰一书|约一|1john|1jn|1jhn'],
+        [63, '约翰二书|约二|2john|2jn|2jhn'],
+        [64, '约翰三书|约三|3john|3jn|3jhn'],
+        [65, '犹大书|犹|jude|jud'],
+        [66, '启示录|启|revelation|rev']
+    ];
+    var aliasMapCache = null;
+    function normBookKey(s) {
+        return String(s || '').toLowerCase()
+            .replace(/[\s.·．、,，:：\-–—_]/g, '')
+            .replace(/^(the)/, '');
+    }
+    function bookAliasMap() {
+        if (aliasMapCache) return aliasMapCache;
+        var map = {};
+        BOOK_ALIASES.forEach(function (row) {
+            String(row[1]).split('|').forEach(function (a) { map[normBookKey(a)] = row[0]; });
+        });
+        aliasMapCache = map;
+        return map;
+    }
+    function resolveBookOrder(name) {
+        var s = String(name || '').trim();
+        if (!s) return 0;
+        if (/^\d+$/.test(s)) {
+            var n = parseInt(s, 10);
+            return n >= 1 && n <= 66 ? n : 0;
+        }
+        var map = bookAliasMap();
+        var key = normBookKey(s);
+        if (map[key]) return map[key];
+        // 容错：去掉末尾的「书／记／福音」再试一次
+        var loose = key.replace(/(书|記|记|福音)$/, '');
+        if (map[loose]) return map[loose];
+        return 0;
+    }
+
+    // 把 "创世记1:2-3" / "Gen 1:1-2:3" / "出3:5-7,9" 拆成 {order, c1, a1, c2, a2}
+    function parsePassageRef(part) {
+        var s = String(part || '').trim();
+        if (!s) return null;
+        s = s.replace(/[：]/g, ':').replace(/[－–—~～至]/g, '-').replace(/章/g, ':').replace(/[节節]/g, '');
+        var m = s.match(/^(.+?)\s*(\d+)(?:\s*:\s*(.*))?$/);
+        if (!m) return null;
+        var order = resolveBookOrder(m[1]);
+        if (!order) return null;
+        var ch = parseInt(m[2], 10);
+        var rest = (m[3] || '').trim();
+        var out = { order: order, c1: ch, a1: 1, c2: ch, a2: null };
+        out.parts = [{ order: order, c1: ch, a1: 1, c2: ch, a2: null }];
+        if (!rest) { out.a2 = null; out.parts[0].a2 = null; return out; }
+        var first = rest.split(/[,，]/)[0].trim();
+        var r;
+        if ((r = first.match(/^(\d+)-(\d+)\s*:\s*(\d+)$/))) {
+            out.a1 = parseInt(r[1], 10); out.c2 = parseInt(r[2], 10); out.a2 = parseInt(r[3], 10);
+        } else if ((r = first.match(/^(\d+)-(\d+)$/))) {
+            out.a1 = parseInt(r[1], 10); out.a2 = parseInt(r[2], 10);
+        } else if ((r = first.match(/^(\d+)\s*:\s*(\d+)$/))) {
+            out.c2 = parseInt(r[1], 10); out.a2 = parseInt(r[2], 10);
+        } else if ((r = first.match(/^(\d+)$/))) {
+            out.a1 = parseInt(r[1], 10); out.a2 = parseInt(r[1], 10);
+        } else {
+            out.a2 = null;
+        }
+        return out;
+    }
+
+    // ?passage= 的值 → 一组「处」，每处含若干节段；逗号后如果只是数字就并入上一处
+    function parsePassageQuery(raw) {
+        if (!raw) return [];
+        var out = [];
+        String(raw).split(/[;；|]+/).forEach(function (seg) {
+            seg = seg.trim();
+            if (!seg) return;
+            var cur = null;
+            seg.split(/[,，、]+/).forEach(function (piece) {
+                piece = piece.trim();
+                if (!piece) return;
+                var pure = piece.replace(/[－–—~～至]/g, '-');
+                if (cur && /^\d+(-\d+)?$/.test(pure)) {
+                    var r = pure.match(/^(\d+)(?:-(\d+))?$/);
+                    var a = parseInt(r[1], 10);
+                    var b = r[2] ? parseInt(r[2], 10) : a;
+                    cur.parts.push({ c1: cur.c2, a1: a, c2: cur.c2, a2: b });
+                    return;
+                }
+                var ref = parsePassageRef(piece);
+                if (ref) { out.push(ref); cur = ref; cur.parts = [ref]; }
+            });
+        });
+        return out;
+    }
+
+    function verseSpanText(p) {
+        return (p.a2 !== null && p.a2 !== undefined && p.a2 !== p.a1) ? p.a1 + '-' + p.a2 : String(p.a1);
+    }
+    function passageLabel(ref) {
+        var meta = bookByOrder(ref.order);
+        var name = meta ? bookTitle(meta) : String(ref.order);
+        var out = [];
+        var lastCh = null;
+        (ref.parts || [ref]).forEach(function (p) {
+            if (p.c2 && p.c2 !== p.c1) {
+                out.push(p.c1 + ':' + p.a1 + '-' + p.c2 + ':' + (p.a2 === null || p.a2 === undefined ? '' : p.a2));
+                lastCh = p.c2;
+            } else if (p.c1 === lastCh) {
+                out.push(verseSpanText(p));
+            } else {
+                out.push(p.c1 + ':' + verseSpanText(p));
+                lastCh = p.c1;
+            }
+        });
+        return name + ' ' + out.join(', ');
+    }
+
+    // 把「处」展开成按章的连续节段（跨章范围拆段，重叠节段合并）
+    function expandPassage(ref, data) {
+        var chs = data.chapters || [];
+        var perCh = {};
+        (ref.parts || [ref]).forEach(function (p) {
+            var c1 = Math.max(1, p.c1);
+            var c2 = Math.min(chs.length, p.c2 || p.c1);
+            for (var c = c1; c <= c2; c++) {
+                var n = (chs[c - 1] && chs[c - 1].paragraphs.length) || 0;
+                if (!n) continue;
+                var a = (c === p.c1) ? Math.max(1, p.a1) : 1;
+                var b = (c === c2 && p.a2 !== null && p.a2 !== undefined) ? Math.min(n, p.a2) : n;
+                if (b < a) continue;
+                (perCh[c] = perCh[c] || []).push([a, b]);
+            }
+        });
+        var units = [];
+        Object.keys(perCh).map(Number).sort(function (x, y) { return x - y; }).forEach(function (c) {
+            var iv = perCh[c].sort(function (x, y) { return x[0] - y[0]; });
+            var cur = null;
+            iv.forEach(function (r) {
+                if (!cur) cur = [r[0], r[1]];
+                else if (r[0] <= cur[1] + 1) cur[1] = Math.max(cur[1], r[1]);
+                else { units.push({ order: ref.order, chapter: c, from: cur[0], to: cur[1] }); cur = [r[0], r[1]]; }
+            });
+            if (cur) units.push({ order: ref.order, chapter: c, from: cur[0], to: cur[1] });
+        });
+        return units;
+    }
+
+    function verseRowHtml(v, text, extraAttrs) {
+        return '<div class="bb-verse' + (extraAttrs ? ' bb-only-row' : '') + '" data-vrow="' + v + '">' +
+            '<span class="bb-vnum" data-act="verse-menu" data-vrow="' + v + '" title="' + esc(t('节操作', 'Verse actions')) + '">' + v + '</span>' +
+            '<p class="bb-vtext">' + esc(text) + '</p>' + (extraAttrs || '') + '</div>';
+    }
+
+    function renderOnly() {
+        var box = el('bbVerses'), head = el('bbReadHead'), foot = el('bbChapFoot');
+        if (!box || !head || !foot || !S.only) return;
+        var total = 0;
+        S.only.forEach(function (sec) { total += sec.units.length; });
+        head.innerHTML = '<h1>' + esc(t('所选经文', 'Selected passages')) + '</h1><p>' +
+            esc(t('只显示链接里指定的经节 · 把鼠标移到某节上可以从那里继续读整章',
+                'Showing only the verses in the link · hover a verse to continue into the full chapter')) + '</p>';
+        var html = '';
+        S.only.forEach(function (sec) {
+            var cache = S.cacheV[sec.order] && S.cacheV[sec.order][S.version];
+            if (!cache) return;
+            html += '<section class="bb-only-sec"><h2 class="bb-only-title">' + esc(sec.label) + '</h2>';
+            sec.units.forEach(function (u) {
+                var ch = cache.chapters[u.chapter - 1];
+                if (!ch) return;
+                for (var v = u.from; v <= u.to; v++) {
+                    var btn = '<button type="button" class="bb-continue" data-act="continue-read"' +
+                        ' data-cro="' + u.order + '" data-crc="' + u.chapter + '" data-crv="' + v + '">' +
+                        esc(t('从这里继续读', 'Continue from here')) + ' →</button>';
+                    html += verseRowHtml(v, ch.paragraphs[v - 1], btn);
+                }
+            });
+            html += '</section>';
+        });
+        box.innerHTML = html || '<div class="bb-empty">' + esc(t('没有可显示的经节', 'No verses to show')) + '</div>';
+        var first = S.only[0] && S.only[0].units[0];
+        foot.innerHTML = first
+            ? '<button type="button" data-act="continue-read" data-cro="' + first.order + '" data-crc="' + first.chapter + '" data-crv="' + first.from + '">' + esc(t('读整章', 'Open the full chapter')) + ' →</button>'
+            : '';
+        updateFoot();
+        var node = el('bbCrumb');
+        if (node) {
+            var names = S.only.map(function (s) { return s.label; }).join(' · ');
+            node.innerHTML = '<b>' + esc(t('所选经文', 'Selected')) + '</b> · ' + esc(names);
+        }
+    }
+
+    function openOnly(list, initialView) {
+        var orders = {};
+        list.forEach(function (r) { orders[r.order] = true; });
+        var jobs = Object.keys(orders).map(function (k) { return loadBook(parseInt(k, 10)); });
+        el('bbVerses').innerHTML = '<div class="bb-loading">' + esc(t('正在读取经文…', 'Loading text…')) + '</div>';
+        return Promise.all(jobs).then(function () {
+            var sections = [];
+            list.forEach(function (ref) {
+                var data = S.cacheV[ref.order] && S.cacheV[ref.order][S.version];
+                if (!data) return;
+                var units = expandPassage(ref, data);
+                if (!units.length) return;
+                sections.push({ order: ref.order, label: passageLabel(ref), units: units });
+            });
+            if (!sections.length) throw new Error('passage not found');
+            S.only = sections;
+            var firstUnit = sections[0].units[0];
+            S.order = firstUnit.order;
+            S.chapter = firstUnit.chapter;
+            S.verse = firstUnit.from;
+            S.data = S.cacheV[S.order][S.version];
+            if (isMobile()) setView(initialView || 'read');
+            renderBooks();
+            renderChapters();
+            renderOnly();
+            el('bbRead').scrollTop = 0;
+            updateAudioUI();
+            return sections;
+        }).catch(function (err) {
+            S.only = null;
+            showError(err);
+        });
+    }
+
+    function continueFrom(order, chapter, verse) {
+        S.only = null;
+        openBook(order, chapter, verse, 'read');
+    }
+
     function updateCrumb() {
         var meta = bookByOrder(S.order);
         var node = el('bbCrumb');
@@ -477,9 +773,19 @@
             ' · <a href="reader.html?book=bible">' + esc(t('回通用阅读器', 'Open universal reader')) + '</a></div>';
     }
 
+    function scrollToVerse(v, smooth) {
+        var row = el('bbVerses') && el('bbVerses').querySelector('[data-vrow="' + v + '"]');
+        var read = el('bbRead');
+        if (!row || !read) return;
+        var top = row.offsetTop - read.offsetTop - 20;
+        if (read.scrollTo) read.scrollTo({ top: Math.max(0, top), behavior: smooth ? 'smooth' : 'auto' });
+        else read.scrollTop = Math.max(0, top);
+    }
+
     function openBook(order, chapter, verse, initialView) {
         var meta = bookByOrder(order);
         if (!meta) return Promise.resolve();
+        S.only = null;
         S.order = order;
         S.chapter = Math.max(1, Math.min(chapter || 1, meta.chapterCount));
         S.verse = Math.max(1, verse || 1);
@@ -494,6 +800,13 @@
             S.verse = Math.max(1, Math.min(S.verse, ch.paragraphs.length));
             renderChapters(); renderVerses();
             el('bbRead').scrollTop = 0;
+            // 带节号深链进来时，滚到对应经节（等一帧让布局完成）
+            if (S.verse > 1) {
+                var target = S.verse;
+                (win.requestAnimationFrame || function (fn) { setTimeout(fn, 16); })(function () {
+                    scrollToVerse(target, false);
+                });
+            }
             save();
             updateAudioUI();
             return data;
@@ -503,6 +816,7 @@
     function goChapter(n) {
         var meta = bookByOrder(S.order);
         if (!meta || n < 1 || n > meta.chapterCount) return;
+        S.only = null;
         S.chapter = n; S.verse = 1;
         renderChapters(); renderVerses();
         el('bbRead').scrollTop = 0;
@@ -516,12 +830,7 @@
         S.verse = Math.max(1, Math.min(v, n));
         renderChapters(); renderVerses();
         if (isMobile()) setView('read');
-        var row = el('bbVerses').querySelector('[data-vrow="' + S.verse + '"]');
-        if (row) {
-            var top = row.offsetTop - el('bbRead').offsetTop - 20;
-            el('bbRead').scrollTo ? el('bbRead').scrollTo({ top: Math.max(0, top), behavior: 'smooth' })
-                : (el('bbRead').scrollTop = Math.max(0, top));
-        }
+        scrollToVerse(S.verse, true);
         save();
     }
 
@@ -588,7 +897,12 @@
                 'prev-chapter': function () { goChapter(S.chapter - 1); },
                 'next-chapter': function () { goChapter(S.chapter + 1); },
                 'audio-toggle': function () { toggleAudio(); },
-                'about': function () { if (Tools().openAbout) Tools().openAbout(); }
+                'about': function () { if (Tools().openAbout) Tools().openAbout(); },
+                'continue-read': function () {
+                    continueFrom(parseInt(node.getAttribute('data-cro'), 10),
+                        parseInt(node.getAttribute('data-crc'), 10),
+                        parseInt(node.getAttribute('data-crv'), 10));
+                }
             };
             if (map[act]) map[act]();
         });
@@ -673,10 +987,23 @@
         ensureAudio();
 
         // 手机首屏：普通进入先看到 66 卷书库；带深链时直接落在阅读视图
-        var hadDeepLink = new URLSearchParams(location.search).has('book');
+        var bootParams = new URLSearchParams(location.search);
+        var passageList = parsePassageQuery(bootParams.get('passage') || bootParams.get('passages'));
+        var hadDeepLink = bootParams.has('book') || passageList.length > 0;
+        // only 参数：1/true/yes/on 或只写 &only 都算开；0/false/no/off 算关
+        var onlyRaw = bootParams.get('only');
+        var onlyWanted = onlyRaw === null ? false : !/^(0|false|no|off)$/i.test(onlyRaw);
         loadMeta().then(function () {
             if (!S.books.length) throw new Error('empty book list');
             renderBooks();
+            // 传了多处经文 → 自动只显示所选经节；单处要 only=1 才只显示
+            if (passageList.length > 1 || (passageList.length === 1 && onlyWanted)) {
+                return openOnly(passageList, 'read');
+            }
+            if (passageList.length === 1) {
+                var one = passageList[0];
+                return openBook(one.order, one.c1, Math.max(1, one.a1), hadDeepLink ? 'read' : 'books');
+            }
             return openBook(S.order, S.chapter, S.verse, hadDeepLink ? 'read' : 'books');
         }).then(function () {
             booted = true;
