@@ -225,6 +225,23 @@
 
         // 无 book 参数时也要初始化一次引擎，确保 DOM 引用与拖拽/偏好就绪
         async function boot() {
+            // 写作台内嵌书稿：?source=inline&d=<base64 编码的 JSON>，直接喂给阅读器，不落书橱
+            if (params.get('source') === 'inline' && params.get('d')) {
+                try {
+                    const raw = JSON.parse(decodeURIComponent(escape(atob(params.get('d')))));
+                    const content = raw.chapters || [];
+                    showReader();
+                    const title = raw.title || 'Untitled';
+                    $('readerPageTitle').textContent = title;
+                    document.title = title + ' · 了了了读';
+                    await Reader.setBookContent(raw, title);
+                    return;
+                } catch (e) {
+                    $('readerPageTitle').textContent = '书稿解析失败：' + e.message;
+                    showImport();
+                    return;
+                }
+            }
             if (bookId) {
                 try {
                     currentBook = await resolveBook(bookId);
